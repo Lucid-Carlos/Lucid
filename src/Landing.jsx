@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { NICHO_ORDER, lensCard } from "./lenses.js";
 
 const T = {
@@ -10,6 +11,10 @@ const T = {
     heroSub: "Describe lo que necesitas, aunque esté incompleto. Blue Dinosaur te hace las preguntas correctas y genera el prompt perfecto para cualquier IA.",
     heroStart: "Empezar →",
     heroSee: "Ver cómo funciona",
+    heroPlaceholder: "Escribe lo que necesitas, aunque esté incompleto...",
+    heroGo: "Generar mi prompt →",
+    heroTry: "Prueba con:",
+    heroEx: ["Un correo para pedir vacaciones", "Explícame un tema para mi examen", "Un post para vender mi producto"],
     compatWith: "Compatible con",
     compatMore: "y más",
     nicheTag: "Especializaciones",
@@ -69,6 +74,10 @@ const T = {
     heroSub: "Describe what you need, even if it's incomplete. Blue Dinosaur asks the right questions and generates the perfect prompt for any AI.",
     heroStart: "Start →",
     heroSee: "See how it works",
+    heroPlaceholder: "Write what you need, even if it's incomplete...",
+    heroGo: "Generate my prompt →",
+    heroTry: "Try:",
+    heroEx: ["An email asking for time off", "Explain a topic for my exam", "A post to sell my product"],
     compatWith: "Works with",
     compatMore: "and more",
     nicheTag: "Specializations",
@@ -127,6 +136,16 @@ export default function Landing() {
     try { return localStorage.getItem("bd_lang") || "en"; } catch { return "en"; }
   });
   const t = T[lang];
+  const navigate = useNavigate();
+  const [heroIdea, setHeroIdea] = useState("");
+
+  // El cuadro del hero manda la idea directo a la app, que arranca sola.
+  function handleHeroSubmit(e) {
+    e.preventDefault();
+    const idea = heroIdea.trim();
+    try { window.gtag && window.gtag("event", "idea_landing", { con_texto: idea ? "si" : "no" }); } catch {}
+    navigate(idea ? `/app?idea=${encodeURIComponent(idea)}` : "/app");
+  }
 
   function toggleLang() {
     setLang(prev => {
@@ -167,6 +186,16 @@ export default function Landing() {
       .l-btn-primary:hover { opacity: 0.88; transform: translateY(-1px); }
       .l-btn-ghost { font-family: 'DM Sans', sans-serif; font-size: 15px; color: #6B7E96; background: transparent; border: 1.5px solid #C9D8E8; cursor: pointer; padding: 13px 24px; border-radius: 10px; text-decoration: none; display: inline-block; transition: border-color 0.2s, color 0.2s; }
       .l-btn-ghost:hover { border-color: #1B4F72; color: #1B4F72; }
+      .l-hero-form { width: 100%; max-width: 560px; margin-bottom: 14px; background: #fff; border: 1.5px solid #C9D8E8; border-radius: 14px; padding: 12px; box-shadow: 0 8px 28px rgba(27,79,114,0.10); text-align: left; transition: border-color 0.2s; }
+      .l-hero-form:focus-within { border-color: #1B4F72; }
+      .l-hero-input { width: 100%; min-height: 64px; resize: none; border: none; outline: none; font-family: 'DM Sans', sans-serif; font-size: 16px; color: #1A1A1A; background: transparent; line-height: 1.5; }
+      .l-hero-form-row { display: flex; justify-content: flex-end; margin-top: 6px; }
+      .l-hero-go { font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 500; color: #fff; background: #1B4F72; border: none; cursor: pointer; padding: 11px 22px; border-radius: 10px; transition: opacity 0.2s; }
+      .l-hero-go:hover { opacity: 0.88; }
+      .l-hero-examples { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; align-items: center; max-width: 560px; margin-bottom: 18px; font-size: 12px; color: #6B7E96; font-family: 'DM Mono', monospace; }
+      .l-hero-chip { font-family: 'DM Sans', sans-serif; font-size: 13px; color: #1B4F72; background: #D6EAF8; border: 1px solid rgba(27,79,114,0.15); border-radius: 20px; padding: 5px 12px; cursor: pointer; transition: background 0.2s; }
+      .l-hero-chip:hover { background: #C3DDF0; }
+      .l-hero-see { font-size: 13px; color: #6B7E96; text-decoration: underline; margin-bottom: 28px; display: inline-block; }
       .l-compatible { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #6B7E96; font-family: 'DM Mono', monospace; flex-wrap: wrap; justify-content: center; }
       .l-dot { width: 3px; height: 3px; background: #C9D8E8; border-radius: 50%; }
       .l-mockup-section { background: #EDF2F7; border-top: 1px solid #C9D8E8; border-bottom: 1px solid #C9D8E8; padding: 80px 24px; }
@@ -236,6 +265,7 @@ export default function Landing() {
       .l-niche-tag { font-size: 10px; font-weight: 500; color: #8A97A4; }
       @media (max-width: 768px) {
         .l-nav { padding: 14px 20px; }
+        .l-nav-cta .l-badge, .l-nav-cta .l-btn-ghost-nav { display: none; }
         .l-hero { padding: 60px 20px 40px; }
         .l-value-grid { grid-template-columns: 1fr; }
         .l-stats-row { grid-template-columns: repeat(2, 1fr); }
@@ -291,10 +321,27 @@ export default function Landing() {
         <div className="l-dino-tracks" style={{bottom:"20%",right:"6%"}}>🦶🦶</div>
         <h1 className="l-h1">{t.heroH1}</h1>
         <p className="l-hero-sub">{t.heroSub}</p>
-        <div className="l-hero-actions">
-          <a href="/app" className="l-btn-primary">{t.heroStart}</a>
-          <a href="#como-funciona" className="l-btn-ghost">{t.heroSee}</a>
+        <form className="l-hero-form" onSubmit={handleHeroSubmit}>
+          <textarea
+            className="l-hero-input"
+            value={heroIdea}
+            onChange={e => setHeroIdea(e.target.value)}
+            onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleHeroSubmit(e); } }}
+            placeholder={t.heroPlaceholder}
+            maxLength={2000}
+            rows={2}
+          />
+          <div className="l-hero-form-row">
+            <button type="submit" className="l-hero-go">{t.heroGo}</button>
+          </div>
+        </form>
+        <div className="l-hero-examples">
+          <span>{t.heroTry}</span>
+          {t.heroEx.map(ex => (
+            <button key={ex} type="button" className="l-hero-chip" onClick={() => setHeroIdea(ex)}>{ex}</button>
+          ))}
         </div>
+        <a href="#como-funciona" className="l-hero-see">{t.heroSee}</a>
         <div className="l-compatible">
           <span>{t.compatWith}</span><span className="l-dot"></span>
           <span>Claude</span><span className="l-dot"></span>
