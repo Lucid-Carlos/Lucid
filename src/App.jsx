@@ -338,6 +338,24 @@ export default function BlueDinosaurAI() {
     }
   }, []);
 
+  // Al cargar, si la URL trae ?idea=... (viene del cuadro de la landing),
+  // la pone en el input y arranca el flujo sola, sin otro clic.
+  const ideaFromLandingDone = useRef(false);
+  useEffect(() => {
+    if (ideaFromLandingDone.current) return;
+    ideaFromLandingDone.current = true;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("s")) return; // un link compartido tiene prioridad
+      const idea = (params.get("idea") || "").slice(0, 2000);
+      if (!idea.trim()) return;
+      window.history.replaceState({}, "", window.location.pathname);
+      setUserInput(idea);
+      handleSubmitInput(idea);
+    } catch (e) {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   function toggleLang() { setLang(l => { const next = l === "es" ? "en" : "es"; try { localStorage.setItem("bd_lang", next); } catch {} return next; }); }
 
   function handleImageUpload(e) {
@@ -486,10 +504,13 @@ export default function BlueDinosaurAI() {
     setError("");
   }
 
-  async function handleSubmitInput() {
-    if (!userInput.trim() && images.length === 0 && !pdfDoc) return;
-    track("idea_enviada", { lens: lens.slug });
-    const typed = userInput.trim();
+  // overrideText: idea que llega desde la landing (?idea=...). Si no viene,
+  // usa lo que el usuario escribio en el cuadro de la app.
+  async function handleSubmitInput(overrideText) {
+    const source = typeof overrideText === "string" ? overrideText : userInput;
+    if (!source.trim() && images.length === 0 && !pdfDoc) return;
+    track("idea_enviada", { lens: lens.slug, origen: typeof overrideText === "string" ? "landing" : "app" });
+    const typed = source.trim();
     const idea = typed || (pdfDoc ? (lang === "es" ? `Prompt basado en ${pdfDoc.name}` : `Prompt based on ${pdfDoc.name}`) : "Generate a prompt based on these images");
     setOriginalIdea(idea);
     setHistoryStack([]);
